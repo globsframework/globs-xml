@@ -37,7 +37,7 @@ public class XmlSingleGlobParser {
             if (field == null) {
                 throw new InvalidParameter("Unknown field '" + name + "' for type '" + globType.getName() + "'");
             }
-            glob.setObject(field, fieldConverter.toObject(field, xmlValue));
+            glob.setValue(field, fieldConverter.toObject(field, xmlValue));
         }
     }
 }
