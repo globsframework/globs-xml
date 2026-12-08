@@ -306,10 +306,33 @@ public class XmlGlobReader {
         }
 
         public void fill(MutableGlob mutableGlob, Attributes xmlAttrs) {
-            String value = xmlAttrs.getValue(xmlName);
+            String value = getAttrValue(xmlAttrs, xmlName);
             if (value != null) {
                 update(mutableGlob, value);
             }
+        }
+
+        // The parser is namespace-aware, so a prefixed attribute (inv:number="...") is only
+        // found by its qualified name. Fall back to the local name, the same tolerance the
+        // reader already applies to element names.
+        private static String getAttrValue(Attributes xmlAttrs, String xmlName) {
+            String value = xmlAttrs.getValue(xmlName);
+            if (value != null) {
+                return value;
+            }
+            for (int i = 0; i < xmlAttrs.getLength(); i++) {
+                String localName = xmlAttrs.getLocalName(i);
+                if (xmlName.equals(localName)) {
+                    return xmlAttrs.getValue(i);
+                }
+                if (Strings.isNullOrEmpty(localName)) {
+                    String qName = xmlAttrs.getQName(i);
+                    if (qName != null && qName.endsWith(":" + xmlName)) {
+                        return xmlAttrs.getValue(i);
+                    }
+                }
+            }
+            return null;
         }
 
         abstract void update(MutableGlob mutableGlob, String value);

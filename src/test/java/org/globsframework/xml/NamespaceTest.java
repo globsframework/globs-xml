@@ -4,8 +4,10 @@ import org.globsframework.core.metamodel.GlobType;
 import org.globsframework.core.metamodel.GlobTypeBuilder;
 import org.globsframework.core.metamodel.GlobTypeBuilderFactory;
 import org.globsframework.core.metamodel.fields.GlobField;
+import org.globsframework.core.metamodel.fields.IntegerField;
 import org.globsframework.core.metamodel.fields.StringField;
 import org.globsframework.core.model.Glob;
+import org.globsframework.core.model.MutableGlob;
 import org.globsframework.xml.custom.*;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +15,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class NamespaceTest {
@@ -57,6 +60,51 @@ public class NamespaceTest {
         XmlGlobBuilder.write(glob1, writer);
         XmlTestUtils.assertEquivalent(text2, writer.toString());
         System.out.println("NamespaceTest.name " + writer.toString());
+    }
+
+    @Test
+    public void prefixedAttributesAreReadBack() throws IOException {
+        MutableGlob invoice = InvoiceType.TYPE.instantiate()
+                .set(InvoiceType.number, "F-12")
+                .set(InvoiceType.amount, 42);
+
+        StringWriter writer = new StringWriter();
+        XmlGlobBuilder.write(invoice, writer);
+        XmlTestUtils.assertEquivalent("""
+                <inv:invoice xmlns:inv="http://example.org/invoice" inv:number="F-12" inv:amount="42"/>
+                """, writer.toString());
+
+        Glob glob = XmlGlobReader.read(kind -> InvoiceType.TYPE, new StringReader(writer.toString()));
+        assertEquals("F-12", glob.get(InvoiceType.number));
+        assertEquals(42, glob.get(InvoiceType.amount));
+
+        StringWriter writer2 = new StringWriter();
+        XmlGlobBuilder.write(glob, writer2);
+        XmlTestUtils.assertEquivalent(writer.toString(), writer2.toString());
+    }
+
+    @Test
+    public void prefixedAttributesUnderDefaultXmlnsAreReadBack() {
+        Glob glob = XmlGlobReader.read(kind -> InvoiceType.TYPE, new StringReader(
+                "<invoice xmlns=\"http://example.org/invoice\" number=\"F-12\" amount=\"42\"/>"));
+        assertEquals("F-12", glob.get(InvoiceType.number));
+        assertEquals(42, glob.get(InvoiceType.amount));
+    }
+
+    public static class InvoiceType {
+        public static GlobType TYPE;
+
+        public static StringField number;
+
+        public static IntegerField amount;
+
+        static {
+            GlobTypeBuilder typeBuilder = GlobTypeBuilderFactory.create("invoice");
+            typeBuilder.addAnnotation(XmlNS.create("inv", "http://example.org/invoice"));
+            number = typeBuilder.declareStringField("number");
+            amount = typeBuilder.declareIntegerField("amount");
+            TYPE = typeBuilder.build();
+        }
     }
 
     public static class Y2EnvelopeType {
