@@ -26,9 +26,9 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
-import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.List;
 
 /**
  * Executes the snippets and claims of {@code doc/cookbook.md}. When one of them changes, change the
@@ -118,7 +118,7 @@ public class CookbookTest {
         static {
             GlobTypeBuilder builder = GlobTypeBuilderFactory.create("drawing");
             TITLE = builder.declareStringField("title");
-            SHAPE = builder.declareGlobUnionField("shape", new Supplier[]{() -> Circle.TYPE, () -> Rect.TYPE});
+            SHAPE = builder.declareGlobUnionField("shape", List.of(() -> Circle.TYPE, () -> Rect.TYPE));
             TYPE = builder.build();
         }
     }
@@ -211,6 +211,36 @@ public class CookbookTest {
         assertTrue(xml.contains("Envelope") && xml.contains("soapenv"), xml);
         Glob back = XmlGlobReader.read(tag -> Envelope.TYPE, new StringReader(xml));
         assertEquals("hi", back.get(Envelope.BODY).get(Body.MESSAGE));
+    }
+
+    public static class Receipt {
+        public static final GlobType TYPE;
+        public static final StringField CODE;
+        public static final DoubleField AMOUNT;
+
+        static {
+            GlobTypeBuilder builder = GlobTypeBuilderFactory.create("receipt");
+            builder.addAnnotation(XmlNS.create("rc", "urn:example:receipt"));
+            CODE = builder.declareStringField("code");
+            AMOUNT = builder.declareDoubleField("amount");
+            TYPE = builder.build();
+        }
+    }
+
+    @Test
+    public void namespacedAttributesAndTolerantReading() throws IOException {
+        String xml = write(Receipt.TYPE.instantiate().set(Receipt.CODE, "R-1").set(Receipt.AMOUNT, 2.5));
+        assertEquals("<rc:receipt xmlns:rc=\"urn:example:receipt\" rc:code=\"R-1\" rc:amount=\"2.5\"/>", xml);
+        java.util.List<String> tags = new java.util.ArrayList<>();
+        Glob own = XmlGlobReader.read(tag -> { tags.add(tag); return Receipt.TYPE; }, new StringReader(xml));
+        assertEquals(2.5, own.get(Receipt.AMOUNT));
+        Glob prefixed = XmlGlobReader.read(tag -> Receipt.TYPE,
+                new StringReader("<rc:receipt xmlns:rc=\"urn:example:receipt\" code=\"R-2\"/>"));
+        assertEquals("R-2", prefixed.get(Receipt.CODE));
+        Glob byDefault = XmlGlobReader.read(tag -> { tags.add(tag); return Receipt.TYPE; },
+                new StringReader("<receipt xmlns=\"urn:example:receipt\" code=\"R-3\"/>"));
+        assertEquals("R-3", byDefault.get(Receipt.CODE));
+        assertEquals(java.util.List.of("receipt", "receipt"), tags);
     }
 
     @Test

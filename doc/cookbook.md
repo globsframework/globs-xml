@@ -6,7 +6,16 @@ memory. Read the core cookbook first (declaring a type, set/unset). Every snippe
 `src/test/java/org/globsframework/xml/doc/CookbookTest.java`: keep the two in sync.
 
 ```java
-import org.globsframework.xml.custom.*;   // XmlGlobReader, XmlGlobBuilder, XmlAsNode, XmlValue, XmlNS, …
+// one Glob <-> one XML document, driven by annotations: package xml.custom
+import org.globsframework.xml.custom.XmlGlobBuilder;      // write
+import org.globsframework.xml.custom.XmlGlobReader;       // read
+import org.globsframework.xml.custom.XmlAsNode;           // the annotations: XmlValue, XmlNS, XmlValueAsCData, …
+import org.globsframework.xml.custom.XmlNS;
+// a whole repository in the <globs> format: package xml (no "custom")
+import org.globsframework.xml.XmlGlobWriter;
+import org.globsframework.xml.XmlGlobStreamReader;
+import java.io.StringReader;                              // the API works on java.io Reader / Writer
+import java.io.StringWriter;
 ```
 
 ## Default mapping: simple fields are attributes, sub-Globs are nodes
@@ -19,6 +28,7 @@ XmlGlobBuilder.write(glob, writer);                                  // write
 Glob back = XmlGlobReader.read(tag -> Dummy.TYPE, new StringReader(writer.toString()));   // read
 ```
 
+- `XmlGlobBuilder.write` throws `IOException`: declare it, or wrap it in `UncheckedIOException`.
 - The reader takes a `GlobTypeAccessor` — a function from the **tag name** to the `GlobType` to instantiate —
   so one reader serves a model resolved at runtime.
 - `XmlGlobBuilder.write(glob, writer, true)` and `XmlGlobReader.read(accessor, reader, true)` flip the
@@ -47,12 +57,23 @@ CONTENT = builder.declareStringField("content", XmlAsNode.UNIQUE_INSTANCE, XmlVa
 
 ## Namespaces
 
+`XmlNS.create(prefix, url)` on the type puts its node in that namespace:
+
 ```java
-builder.addAnnotation(XmlNS.create("soapenv", "http://schemas.xmlsoap.org/soap/envelope/"));
+GlobTypeBuilder builder = GlobTypeBuilderFactory.create("receipt");
+builder.addAnnotation(XmlNS.create("rc", "urn:example:receipt"));
+CODE = builder.declareStringField("code");
+AMOUNT = builder.declareDoubleField("amount");
+TYPE = builder.build();
+
+XmlGlobBuilder.write(receipt, writer);
+// <rc:receipt xmlns:rc="urn:example:receipt" rc:code="R-1" rc:amount="2.5"/>
 ```
 
-Reading is tolerant about how the document declares namespaces: the same Glob comes back whether the peer
-uses a prefix or a default `xmlns` on the node.
+Reading is tolerant about how the document declares namespaces: the same Glob comes back from our own
+output, from `<rc:receipt xmlns:rc="urn:example:receipt" code="R-2"/>` and from
+`<receipt xmlns="urn:example:receipt" code="R-3"/>` (default namespace, unprefixed attributes). The
+`GlobTypeAccessor` receives the **local** tag name, without prefix (`receipt`).
 
 ## Repository-oriented API: the `<globs>` format
 
