@@ -75,21 +75,14 @@ output, from `<rc:receipt xmlns:rc="urn:example:receipt" code="R-2"/>` and from
 `<receipt xmlns="urn:example:receipt" code="R-3"/>` (default namespace, unprefixed attributes). The
 `GlobTypeAccessor` receives the **local** tag name, without prefix (`receipt`).
 
-## Repository-oriented API: the `<globs>` format
+## Reading a large document as a stream
 
-Next to the annotation-driven mapping, the `org.globsframework.xml` package works against a whole
-`GlobRepository`, in the `<globs><type field='...'/></globs>` format core uses for its own test data.
-`XmlGlobParser.parse(model, repository, reader, "globs")` reads such a document into a repository, and
-`XmlChangeSetWriter` / `XmlChangeSetParser` do the same for a `ChangeSet`. To write, or to read a large
-document without holding it all in a repository:
+`XmlGlobStreamReader` reads a document row by row, without holding it all in memory. The repository-oriented
+API (`XmlGlobParser`, `XmlGlobWriter`, `XmlChangeSetParser` / `XmlChangeSetWriter`, the `<globs>` format) is in
+globs-ui (package `org.globsframework.ui.xml`), next to `GlobRepository`.
 
 ```java
 GlobModel model = GlobModelBuilder.create(Dummy.TYPE).get();
-GlobRepository repository = GlobRepositoryBuilder.init()
-        .add(GlobBuilder.init(Dummy.TYPE).set(Dummy.ID, 1).set(Dummy.NAME, "foo").get())
-        .get();
-XmlGlobWriter.write(repository.getAll(Dummy.TYPE), repository, writer);   // <globs><dummy id="1" name="foo"/></globs>
-
 GlobStream stream = XmlGlobStreamReader.parse("<root><dummy id='1' name='foo'/></root>", model);
 while (stream.next()) {
     Object name = stream.getAccessor(Dummy.NAME).getObjectValue();       // value of the current row

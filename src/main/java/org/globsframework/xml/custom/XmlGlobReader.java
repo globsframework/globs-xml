@@ -9,7 +9,7 @@ import org.globsframework.saxstack.parser.*;
 import org.globsframework.saxstack.utils.XmlNodeToBuilder;
 import org.globsframework.saxstack.utils.XmlUtils;
 import org.globsframework.saxstack.writer.RootXmlTag;
-import org.globsframework.xml.XmlGlobWriter;
+import org.globsframework.xml.XmlNames;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xml.sax.Attributes;
@@ -551,7 +551,7 @@ public class XmlGlobReader {
             this.nodeModelService = nodeModelService;
             this.globType = globType;
             for (Field field : globType.getFields()) {
-                String tmp = XmlGlobWriter.getXmlName(field);
+                String tmp = XmlNames.getXmlName(field);
                 final Glob xmlAsNode = field.findAnnotation(XmlAsNode.UNIQUE_KEY);
                 String xmlName = xmlAsNode != null ? xmlAsNode.getOrDefault(XmlAsNode.NAME, tmp) : tmp;
                 final Glob valueIsXml = field.findAnnotation(ValueIsXml.UNIQUE_KEY);

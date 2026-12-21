@@ -8,13 +8,10 @@ import org.globsframework.core.metamodel.GlobTypeBuilderFactory;
 import org.globsframework.core.metamodel.annotations.KeyField;
 import org.globsframework.core.metamodel.fields.*;
 import org.globsframework.core.model.Glob;
-import org.globsframework.core.model.GlobRepository;
-import org.globsframework.core.model.GlobRepositoryBuilder;
 import org.globsframework.core.model.MutableGlob;
 import org.globsframework.core.model.utils.GlobBuilder;
 import org.globsframework.core.streams.GlobStream;
 import org.globsframework.xml.XmlGlobStreamReader;
-import org.globsframework.xml.XmlGlobWriter;
 import org.globsframework.xml.custom.XmlAsNode;
 import org.globsframework.xml.custom.XmlGlobBuilder;
 import org.globsframework.xml.custom.XmlGlobReader;
@@ -241,17 +238,6 @@ public class CookbookTest {
                 new StringReader("<receipt xmlns=\"urn:example:receipt\" code=\"R-3\"/>"));
         assertEquals("R-3", byDefault.get(Receipt.CODE));
         assertEquals(java.util.List.of("receipt", "receipt"), tags);
-    }
-
-    @Test
-    public void repositoryWriterEmitsTheGlobsFormat() throws Exception {
-        GlobRepository repository = GlobRepositoryBuilder.init()
-                .add(GlobBuilder.init(Dummy.TYPE).set(Dummy.ID, 1).set(Dummy.NAME, "foo").get())
-                .get();
-        StringWriter writer = new StringWriter();
-        XmlGlobWriter.write(repository.getAll(Dummy.TYPE), repository, writer);
-        String xml = writer.toString();
-        assertTrue(xml.startsWith("<globs>") && xml.contains("<dummy id=\"1\" name=\"foo\"/>"), xml);
     }
 
     @Test

@@ -5,7 +5,7 @@ import org.globsframework.core.metamodel.fields.*;
 import org.globsframework.core.model.Glob;
 import org.globsframework.saxstack.writer.XmlTag;
 import org.globsframework.saxstack.writer.XmlWriter;
-import org.globsframework.xml.XmlGlobWriter;
+import org.globsframework.xml.XmlNames;
 
 import java.io.IOException;
 import java.io.Writer;
@@ -49,7 +49,7 @@ public class XmlGlobBuilder {
     public void writeWithNS(Glob data, Writer writer) throws IOException {
         GlobType type = data.getType();
         XmlNamespace xmlNamespace = XmlNamespace.create(type, nsMapping);
-        XmlTag xmlTag = XmlWriter.startTag(writer, xmlNamespace.addToTag(XmlGlobWriter.getXmlName(type)));
+        XmlTag xmlTag = XmlWriter.startTag(writer, xmlNamespace.addToTag(XmlNames.getXmlName(type)));
         xmlNamespace.addAttr(xmlTag);
         final XmlFieldValueVisitor functor = new XmlFieldValueVisitor(xmlTag, xmlNamespace, defaultToXmlNode, true);
         data.safeAccept(functor);
@@ -131,7 +131,7 @@ public class XmlGlobBuilder {
                     xmlTag.addValue(strValue);
                 }
             } else {
-                final String xmlName = XmlGlobWriter.getXmlName(field);
+                final String xmlName = XmlNames.getXmlName(field);
                 final Glob xmlAsNode = field.findAnnotation(XmlAsNode.UNIQUE_KEY);
                 if (defaultToXmlNode || xmlAsNode != null) {
                     if (!writeAttr) {
@@ -173,7 +173,7 @@ public class XmlGlobBuilder {
             final Glob valueIsXml = field.findAnnotation(ValueIsXml.UNIQUE_KEY);
             if (valueIsXml != null) {
                 if (!writeAttr) {
-                    String tmp = XmlGlobWriter.getXmlName(field);
+                    String tmp = XmlNames.getXmlName(field);
                     xmlTag = xmlTag.createChildTag(ns.element().addToTag(valueIsXml.getOrDefault(ValueIsXml.NAME, tmp)));
                     xmlTag.addXmlSubtree(value);
                     xmlTag = xmlTag.end();
@@ -228,7 +228,7 @@ public class XmlGlobBuilder {
                     ns.push(ns.element().sub(targetType));
                 }
                 final Glob xmlAsNode = field.findAnnotation(XmlAsNode.UNIQUE_KEY);
-                String tmp = XmlGlobWriter.getXmlName(field);
+                String tmp = XmlNames.getXmlName(field);
                 String xmlName = xmlAsNode != null ? xmlAsNode.getOrDefault(XmlAsNode.NAME, tmp) : tmp;
                 xmlTag = xmlTag.createChildTag(ns.element().addToTag(xmlName));
                 if (useParent) {
@@ -257,7 +257,7 @@ public class XmlGlobBuilder {
                     ns.push(ns.element().sub(targetType));
                 }
                 final Glob xmlAsNode = field.findAnnotation(XmlAsNode.UNIQUE_KEY);
-                String tmp = XmlGlobWriter.getXmlName(field);
+                String tmp = XmlNames.getXmlName(field);
                 String xmlName = xmlAsNode != null ? xmlAsNode.getOrDefault(XmlAsNode.NAME, tmp) : tmp;
                 xmlTag = xmlTag.createChildTag(ns.element().addToTag(xmlName));
                 xmlTag.addAttribute("__type__", targetType.getName());
@@ -290,7 +290,7 @@ public class XmlGlobBuilder {
                     if (!useParent) {
                         ns.push(ns.element().sub(targetType));
                     }
-                    xmlTag = xmlTag.createChildTag(ns.element().addToTag(XmlGlobWriter.getXmlName(field)));
+                    xmlTag = xmlTag.createChildTag(ns.element().addToTag(XmlNames.getXmlName(field)));
                     xmlTag.addAttribute("__type__", targetType.getName());
                     if (useParent) {
                         ns.push(ns.element().sub(targetType));
@@ -318,7 +318,7 @@ public class XmlGlobBuilder {
                     if (!useParent) {
                         ns.push(ns.element().sub(targetType));
                     }
-                    xmlTag = xmlTag.createChildTag(ns.element().addToTag(XmlGlobWriter.getXmlName(field)));
+                    xmlTag = xmlTag.createChildTag(ns.element().addToTag(XmlNames.getXmlName(field)));
                     if (useParent) {
                         ns.push(ns.element().sub(targetType));
                     }
