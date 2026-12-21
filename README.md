@@ -3,8 +3,8 @@
 Parse and generate XML from a [Glob](https://globsframework.org). The `GlobType` describes the document —
 its fields are the attributes and the child nodes — and annotations move a field between attribute, node,
 text value and CDATA, or attach a namespace. Built on
-[saxstack](https://github.com/globsframework/saxstack), so nothing but the branch being read or written is
-held in memory.
+[saxstack](https://github.com/globsframework/saxstack): the document is read through SAX and written as a
+stream, never loaded as a DOM.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ Java 21, `org.globsframework:globs` and `saxstack`.
 <dependency>
     <groupId>org.globsframework</groupId>
     <artifactId>globs-xml</artifactId>
-    <version>5.2.0</version>
+    <version>5.5.0</version>
 </dependency>
 ```
 
@@ -98,18 +98,23 @@ body   = typeBuilder.declareGlobField("Body", () -> Y2SoapBodyType.TYPE);
 Reading is tolerant about how the document declares them: the same Glob comes back whether the peer uses a
 prefix or a default `xmlns` on the node.
 
-## The repository-oriented API
+## Reading a large document as a stream
 
-Next to the annotation-driven mapping, the `org.globsframework.xml` package works against a
-`GlobRepository`, in the `<globs><type field='...'/></globs>` format core uses for its own test data:
+`XmlGlobStreamReader` reads a flat document row by row — one Glob per child tag, simple fields as
+attributes — without building them all:
 
 ```java
-XmlGlobParser.parse(globModel, repository, reader, "globs");   // read into a repository
-XmlGlobWriter.write(globs, repository, writer);                // write a collection back
-GlobStream stream = XmlGlobStreamReader.parse(xml, globModel); // read as a stream, no repository
-XmlChangeSetWriter.prettyWrite(changeSet, writer);             // serialize a ChangeSet
-XmlChangeSetParser.parse(...)                                  // and read it back
+GlobModel model = GlobModelBuilder.create(Dummy.TYPE).get();
+GlobStream stream = XmlGlobStreamReader.parse("<root><dummy id='1' name='foo'/></root>", model);
+while (stream.next()) {
+    Object name = stream.getAccessor(Dummy.NAME).getObjectValue();   // value of the current row
+}
+stream.close();
 ```
+
+The repository-oriented API that used to sit here — `XmlGlobParser` / `XmlGlobWriter` (the
+`<globs><type field='...'/></globs>` format) and `XmlChangeSetParser` / `XmlChangeSetWriter` — moved to
+globs-ui (`org.globsframework.ui.xml`), next to `GlobRepository` and `ChangeSet`.
 
 ## Building
 

@@ -94,5 +94,5 @@ stream.close();
 
 - The default mapping (attributes) is the opposite of what most hand-written XML looks like; pass `true` for
   `defaultToXmlNode` when the document uses nodes for simple values.
-- Reading is strict about types: `id='abc'` for an integer field throws. Use `XmlGlobParser.parseIgnoreError`
-  (repository API only) to skip bad rows instead.
+- Reading is strict about types: `id='abc'` for an integer field throws. Skipping bad rows
+  (`XmlGlobParser.parseIgnoreError`) is only in the repository API, now in globs-ui.
